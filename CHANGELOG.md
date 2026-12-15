@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-alpha2 (2026-12-15)
+
+Fix:
+
+- The new status of an event is now saved in the same database transaction
+  as its changes (bounce, hold, unsubscribe). Before, a stop between the two
+  left an applied event pending, and the next run applied it again: the same
+  bounce could be counted twice, which skews mailing reports and can put an
+  address on hold too early. Found by an automated review (Codex).
+
 ## 1.0.0-alpha1 (2026-12-15)
 
 First version, for testing. Tested on CiviCRM 6.21 with PHP 8.4; the

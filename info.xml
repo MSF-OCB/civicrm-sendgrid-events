@@ -15,7 +15,7 @@
     <url desc="Licensing">https://opensource.org/license/bsd-3-clause</url>
   </urls>
   <releaseDate>2026-12-15</releaseDate>
-  <version>1.0.0-alpha1</version>
+  <version>1.0.0-alpha2</version>
   <develStage>alpha</develStage>
   <compatibility>
     <ver>6.0</ver>
