@@ -1,21 +1,25 @@
-name: Tests
+name: CI
 
-# Unit tests on every push (any branch) and on every pull request, so that
-# each change is tested before review. The results are required to merge
-# into main (repository ruleset).
+# Unit tests, coding standard, static analysis and security checks, on every
+# push (any branch) and every pull request. Their results are required to
+# merge into main (repository ruleset), and the release workflow runs them
+# before it publishes anything.
 on:
   push:
   pull_request:
   workflow_dispatch:
-  # Called by the release workflow before it publishes anything.
   workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # civicrm-core version whose classes PHPStan reads.
+  CIVICRM_CORE_VERSION: '6.21.2'
 
 jobs:
   unit:
@@ -25,8 +29,10 @@ jobs:
       matrix:
         php: ['8.1', '8.2', '8.3', '8.4']
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: json, mbstring, openssl
@@ -35,3 +41,74 @@ jobs:
         run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/phpunit
+
+  coding-standard:
+    name: coding standard (PHPCS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: cs2pr
+      - run: composer install --no-interaction --no-progress
+      - name: PHPCS (Drupal standard, CiviCRM exceptions)
+        run: vendor/bin/phpcs -q --report=checkstyle | cs2pr
+
+  static-analysis:
+    name: static analysis (PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Get the civicrm-core classes
+        run: |
+          git clone --quiet --depth 1 --filter=blob:none --sparse \
+            --branch "$CIVICRM_CORE_VERSION" https://github.com/civicrm/civicrm-core.git "$RUNNER_TEMP/civicrm-core"
+          git -C "$RUNNER_TEMP/civicrm-core" sparse-checkout set CRM Civi api
+          ls "$RUNNER_TEMP/civicrm-core/Civi.php"
+      - name: PHPStan
+        run: CIVICRM_CORE="$RUNNER_TEMP/civicrm-core" vendor/bin/phpstan analyse --no-progress --memory-limit=2G --error-format=github
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Whole history, for the secret scan.
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Known vulnerabilities in dependencies (composer audit)
+        run: |
+          composer install --no-interaction --no-progress
+          composer audit --no-interaction
+
+      - name: Secrets in the code and its history (gitleaks)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner --exit-code 1
+
+      - name: PHP security rules (Semgrep)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src -e HOME=/tmp \
+            semgrep/semgrep semgrep scan --metrics=off --error \
+            --config p/php --config p/security-audit --config p/secrets \
+            --exclude vendor --exclude tests
+
+      - name: GitHub Actions workflows (zizmor)
+        run: pipx run 'zizmor==1.33.1' --offline --min-severity medium .github/workflows

@@ -1,7 +1,9 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
-use Civi;
+use Civi\Api4\Contact;
+use Civi\Api4\Email;
 
 /**
  * Applies the stored SendGrid events to CiviCRM. Run by the scheduled job.
@@ -41,7 +43,7 @@ class Processor {
    *   Counts per resulting status; NULL if another run holds the lock.
    */
   public function processPending(int $limit = 1000): ?array {
-    $lock = Civi::lockManager()->acquire(self::LOCK_NAME);
+    $lock = \Civi::lockManager()->acquire(self::LOCK_NAME);
     if (!$lock->isAcquired()) {
       return NULL;
     }
@@ -106,7 +108,7 @@ class Processor {
     catch (\Throwable $e) {
       $status = Meta::STATUS_ERROR;
       $message = mb_substr(get_class($e) . ': ' . $e->getMessage(), 0, 255);
-      Civi::log('sendgrid_events')->error('SendGrid event {id} could not be processed: {message}', ['id' => $id, 'message' => $e->getMessage(), 'exception' => $e]);
+      \Civi::log('sendgrid_events')->error('SendGrid event {id} could not be processed: {message}', ['id' => $id, 'message' => $e->getMessage(), 'exception' => $e]);
     }
 
     \CRM_Core_DAO::executeQuery('UPDATE civicrm_sendgrid_event
@@ -160,7 +162,7 @@ class Processor {
         return [Meta::STATUS_PROCESSED, 'On a SendGrid suppression list: address on hold (opt out).', $contactId];
 
       case Classifier::ACTION_SPAM:
-        if (!Civi::settings()->get('sendgrid_events_spamreport_optout')) {
+        if (!\Civi::settings()->get('sendgrid_events_spamreport_optout')) {
           return [Meta::STATUS_PROCESSED, 'Spam report: no change (opt-out disabled in settings).', $contactId];
         }
         \CRM_Mailing_Event_BAO_MailingEventUnsubscribe::unsub_from_domain(NULL, $queueId, $hash);
@@ -206,7 +208,7 @@ class Processor {
         return [Meta::STATUS_PROCESSED, sprintf('On a SendGrid suppression list: %d email record(s) on hold (opt out).', $count), $contactId];
 
       case Classifier::ACTION_SPAM:
-        if (!Civi::settings()->get('sendgrid_events_spamreport_optout')) {
+        if (!\Civi::settings()->get('sendgrid_events_spamreport_optout')) {
           return [Meta::STATUS_PROCESSED, 'Spam report: no change (opt-out disabled in settings).', $contactId];
         }
         $optedOut = $this->optOutByEmail($email);
@@ -226,8 +228,10 @@ class Processor {
   }
 
   /**
-   * ID of a CiviCRM bounce type, from its name or else from the bounce text
-   * matched against CiviCRM's bounce patterns.
+   * ID of a CiviCRM bounce type.
+   *
+   * From its name, or else from the bounce text matched against CiviCRM's
+   * bounce patterns.
    */
   protected function bounceTypeId(?string $name, string $reason): ?int {
     $this->loadBounceTypes();
@@ -261,14 +265,16 @@ class Processor {
   /**
    * Put on hold every email record with this address.
    *
+   * @param string $email
+   *   Normalised email address.
    * @param int $onHold
-   *   1 = bounce, 2 = opt out.
+   *   Hold type: 1 = bounce, 2 = opt out.
    *
    * @return int
    *   Number of records changed.
    */
   protected function holdEmailAddress(string $email, int $onHold): int {
-    $ids = \Civi\Api4\Email::get(FALSE)
+    $ids = Email::get(FALSE)
       ->addSelect('id')
       ->addWhere('email', '=', $email)
       ->addWhere('on_hold', '!=', $onHold)
@@ -280,7 +286,7 @@ class Processor {
   protected function holdEmailIds(array $ids, int $onHold): int {
     $ids = array_values(array_filter(array_map('intval', $ids)));
     foreach ($ids as $id) {
-      \Civi\Api4\Email::update(FALSE)
+      Email::update(FALSE)
         ->addWhere('id', '=', $id)
         ->addValue('on_hold', $onHold)
         ->execute();
@@ -292,7 +298,7 @@ class Processor {
    * Opt out of bulk email every contact who has this address.
    */
   protected function optOutByEmail(string $email): int {
-    $contactIds = \Civi\Api4\Email::get(FALSE)
+    $contactIds = Email::get(FALSE)
       ->addSelect('contact_id')
       ->addWhere('email', '=', $email)
       ->addWhere('contact_id.is_opt_out', '=', FALSE)
@@ -301,7 +307,7 @@ class Processor {
       ->column('contact_id');
     $contactIds = array_values(array_unique(array_filter(array_map('intval', $contactIds))));
     if ($contactIds) {
-      \Civi\Api4\Contact::update(FALSE)
+      Contact::update(FALSE)
         ->addWhere('id', 'IN', $contactIds)
         ->addValue('is_opt_out', TRUE)
         ->execute();

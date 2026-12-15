@@ -1,4 +1,5 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
 use CRM_SendgridEvents_ExtensionUtil as E;

@@ -1,5 +1,8 @@
 <?php
+
 namespace Civi\Api4;
+
+use Civi\Api4\Generic\DAOEntity;
 
 /**
  * SendgridEvent entity: the log of SendGrid webhook events received by CiviCRM.
@@ -9,7 +12,7 @@ namespace Civi\Api4;
  * @searchable secondary
  * @package Civi\Api4
  */
-class SendgridEvent extends Generic\DAOEntity {
+class SendgridEvent extends DAOEntity {
 
   public static function permissions() {
     return [

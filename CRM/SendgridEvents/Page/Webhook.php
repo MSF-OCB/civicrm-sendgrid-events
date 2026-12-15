@@ -6,6 +6,9 @@
  * Public route: the request is authenticated by the SendGrid signature
  * and/or the token in the URL (see Civi\SendgridEvents\Receiver).
  */
+
+use Civi\SendgridEvents\Receiver;
+
 class CRM_SendgridEvents_Page_Webhook extends CRM_Core_Page {
 
   public function run() {
@@ -14,7 +17,7 @@ class CRM_SendgridEvents_Page_Webhook extends CRM_Core_Page {
     }
 
     try {
-      [$code, $data] = (new \Civi\SendgridEvents\Receiver())->receive(
+      [$code, $data] = (new Receiver())->receive(
         (string) file_get_contents('php://input'),
         self::requestHeaders(),
         $_GET
@@ -43,14 +46,11 @@ class CRM_SendgridEvents_Page_Webhook extends CRM_Core_Page {
   }
 
   /**
-   * Request headers, also where getallheaders() does not exist (PHP-FPM < 7.3).
+   * Request headers, also where getallheaders() does not exist.
    */
   protected static function requestHeaders(): array {
     if (function_exists('getallheaders')) {
-      $headers = getallheaders();
-      if (is_array($headers)) {
-        return $headers;
-      }
+      return getallheaders();
     }
     $headers = [];
     foreach ($_SERVER as $key => $value) {

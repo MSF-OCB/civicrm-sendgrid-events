@@ -1,4 +1,5 @@
 <?php
+
 use CRM_SendgridEvents_ExtensionUtil as E;
 
 return [

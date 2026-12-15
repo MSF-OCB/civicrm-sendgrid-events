@@ -2,6 +2,8 @@
 
 require_once 'sendgrid_events.civix.php';
 
+use Civi\SendgridEvents\Processor;
+use Psr\Log\LogLevel;
 use CRM_SendgridEvents_ExtensionUtil as E;
 use Civi\SendgridEvents\Settings;
 
@@ -84,7 +86,7 @@ function sendgrid_events_civicrm_check(&$messages, $statusNames = [], $includeDi
       'sendgridEventsConfig',
       E::ts('Set the application ID in the <a href="%1">SendGrid Events settings</a>. Until then, emails are not tagged and the webhook refuses every request.', [1 => $settingsUrl]),
       E::ts('SendGrid Events: not configured'),
-      \Psr\Log\LogLevel::ERROR,
+      LogLevel::ERROR,
       'fa-envelope'
     );
     return;
@@ -96,7 +98,7 @@ function sendgrid_events_civicrm_check(&$messages, $statusNames = [], $includeDi
       E::ts('The SendGrid Event Webhook is checked with the token of its URL only. Turn on Signature Verification in SendGrid and paste its verification key in the <a href="%1">SendGrid Events settings</a>.', [1 => $settingsUrl])
         . '<br/>' . E::ts('Webhook URL to give to SendGrid: %1', [1 => '<code>' . htmlspecialchars(Settings::webhookUrl()) . '</code>']),
       E::ts('SendGrid Events: webhook signature not checked'),
-      \Psr\Log\LogLevel::WARNING,
+      LogLevel::WARNING,
       'fa-envelope'
     );
   }
@@ -106,14 +108,14 @@ function sendgrid_events_civicrm_check(&$messages, $statusNames = [], $includeDi
       E::ts('Application ID: %1', [1 => '<code>' . htmlspecialchars(Settings::appId()) . '</code>'])
         . '<br/>' . E::ts('Webhook URL to give to SendGrid: %1', [1 => '<code>' . htmlspecialchars(Settings::webhookUrl()) . '</code>']),
       E::ts('SendGrid Events'),
-      \Psr\Log\LogLevel::INFO,
+      LogLevel::INFO,
       'fa-envelope'
     );
   }
 
   try {
     $errors = (int) CRM_Core_DAO::singleValueQuery("SELECT COUNT(*) FROM civicrm_sendgrid_event WHERE status = 'error' AND attempts >= %1", [
-      1 => [\Civi\SendgridEvents\Processor::MAX_ATTEMPTS, 'Integer'],
+      1 => [Processor::MAX_ATTEMPTS, 'Integer'],
     ]);
   }
   catch (\Throwable $e) {
@@ -125,7 +127,7 @@ function sendgrid_events_civicrm_check(&$messages, $statusNames = [], $includeDi
       'sendgridEventsErrors',
       E::ts('%1 SendGrid event(s) could not be processed. Look at the CiviCRM log and at the SendgridEvent records with the status Error (e.g. with SearchKit).', [1 => $errors]),
       E::ts('SendGrid Events: processing errors'),
-      \Psr\Log\LogLevel::ERROR,
+      LogLevel::ERROR,
       'fa-envelope'
     );
   }

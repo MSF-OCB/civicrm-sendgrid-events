@@ -1,6 +1,6 @@
 # SendGrid Events for CiviCRM
 
-[![Tests](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml/badge.svg)](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml)
+[![CI](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml/badge.svg)](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE.txt)
 
 Records in CiviCRM what happens to the emails it sends through SendGrid:

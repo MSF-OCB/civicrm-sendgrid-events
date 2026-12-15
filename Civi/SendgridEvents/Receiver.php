@@ -1,7 +1,6 @@
 <?php
-namespace Civi\SendgridEvents;
 
-use Civi;
+namespace Civi\SendgridEvents;
 
 /**
  * Receives a POST of the SendGrid Event Webhook.
@@ -45,7 +44,7 @@ class Receiver {
     $denied = [401, ['error' => 'Unauthorized.']];
 
     if (($publicKey === '' && $token === '') || $secret === '' || Settings::appId() === '') {
-      Civi::log('sendgrid_events')->warning('SendGrid webhook called, but the extension is not configured.');
+      \Civi::log('sendgrid_events')->warning('SendGrid webhook called, but the extension is not configured.');
       return $denied;
     }
     $givenToken = $query['token'] ?? '';
@@ -107,7 +106,7 @@ class Receiver {
       catch (\Throwable $e) {
         // Keep the other events of the batch.
         $counts['failed']++;
-        Civi::log('sendgrid_events')->error('SendGrid webhook: could not store event {id}: {message}', [
+        \Civi::log('sendgrid_events')->error('SendGrid webhook: could not store event {id}: {message}', [
           'id' => is_scalar($event['sg_event_id'] ?? NULL) ? $event['sg_event_id'] : '?',
           'message' => $e->getMessage(),
         ]);
@@ -115,7 +114,7 @@ class Receiver {
     }
 
     if ($counts['bad_signature']) {
-      Civi::log('sendgrid_events')->notice('SendGrid webhook: {count} event(s) with this application ID had a signature that does not match (forged, or about a Cc/Bcc recipient) and were ignored.', ['count' => $counts['bad_signature']]);
+      \Civi::log('sendgrid_events')->notice('SendGrid webhook: {count} event(s) with this application ID had a signature that does not match (forged, or about a Cc/Bcc recipient) and were ignored.', ['count' => $counts['bad_signature']]);
     }
     if ($counts['failed']) {
       // SendGrid retries the whole batch; stored events are deduplicated.

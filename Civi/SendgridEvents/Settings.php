@@ -1,4 +1,5 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
 use Civi;
@@ -10,8 +11,10 @@ use CRM_SendgridEvents_ExtensionUtil as E;
 class Settings {
 
   /**
-   * The application ID. Set at enable time (from the host name of the site)
-   * when empty, so that web requests and cron always agree on it.
+   * The application ID.
+   *
+   * Set at enable time (from the host name of the site) when empty, so that
+   * web requests and cron always agree on it.
    */
   public static function appId(): string {
     return trim((string) Civi::settings()->get('sendgrid_events_app_id'));
@@ -77,8 +80,9 @@ class Settings {
   }
 
   /**
-   * At installation and enable: generate the signing secret and fix the
-   * application ID, when they are empty.
+   * Generate the signing secret and fix the application ID, when empty.
+   *
+   * Called at installation and enable.
    */
   public static function ensureSecrets(): void {
     if (self::secret() === '') {
@@ -90,8 +94,10 @@ class Settings {
   }
 
   /**
-   * Replace the signing secret and the token, e.g. on a test site copied
-   * from production. Events of emails sent before are then refused.
+   * Replace the signing secret and the token.
+   *
+   * For example on a test site copied from production. Events of emails sent
+   * before are then refused.
    */
   public static function rotateSecrets(): void {
     Civi::settings()->set('sendgrid_events_signing_secret', bin2hex(random_bytes(32)));

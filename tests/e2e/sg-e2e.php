@@ -1,9 +1,11 @@
 <?php
+
 /**
+ * @file
  * End-to-end test of the SendGrid Events extension on a test site.
  *
  * Run inside CiviCRM with cv, as the web server user:
- *   cv scr tests/e2e/sg-e2e.php
+ *   cv scr tests/e2e/sg-e2e.php.
  *
  * Environment:
  *   SG_WEBHOOK_BASE  Base URL the webhook is reached at from where the script
@@ -28,6 +30,10 @@
  * If it is killed half-way, check the webhook verification key setting.
  */
 
+use Civi\SendgridEvents\Processor;
+use Civi\Api4\MailingEventQueue;
+use Civi\Api4\Email;
+use Civi\Api4\Contact;
 use Civi\SendgridEvents\Settings;
 use Civi\SendgridEvents\Tagger;
 
@@ -58,13 +64,15 @@ $post = function (string $payload, array $headers, string $token) use ($base, $h
   foreach ($headers as $k => $v) {
     $lines[] = "$k: $v";
   }
-  $ctx = stream_context_create(['http' => [
-    'method' => 'POST',
-    'header' => implode("\r\n", $lines),
-    'content' => $payload,
-    'ignore_errors' => TRUE,
-    'timeout' => 30,
-  ]]);
+  $ctx = stream_context_create([
+    'http' => [
+      'method' => 'POST',
+      'header' => implode("\r\n", $lines),
+      'content' => $payload,
+      'ignore_errors' => TRUE,
+      'timeout' => 30,
+    ],
+  ]);
   $body = @file_get_contents($url, FALSE, $ctx);
   $code = 0;
   foreach ($http_response_header ?? [] as $h) {
@@ -89,11 +97,11 @@ try {
   echo "== Test data\n";
   $mk = function (string $local) use ($stamp, &$created) {
     $email = "sg-e2e-$local-$stamp@example.invalid";
-    $c = \Civi\Api4\Contact::create(FALSE)
+    $c = Contact::create(FALSE)
       ->addValue('contact_type', 'Individual')
       ->addValue('first_name', 'SendGrid E2E')
       ->addValue('last_name', $local)
-      ->addChain('email', \Civi\Api4\Email::create(FALSE)->addValue('contact_id', '$id')->addValue('email', $email)->addValue('is_primary', TRUE))
+      ->addChain('email', Email::create(FALSE)->addValue('contact_id', '$id')->addValue('email', $email)->addValue('is_primary', TRUE))
       ->execute()->first();
     $created['contacts'][] = (int) $c['id'];
     return [(int) $c['id'], $email, (int) $c['email'][0]['id']];
@@ -108,7 +116,7 @@ try {
   $hash = NULL;
   if ($haveJob) {
     $hash = substr(sha1(random_bytes(16)), 0, 16);
-    $q = \Civi\Api4\MailingEventQueue::create(FALSE)
+    $q = MailingEventQueue::create(FALSE)
       ->addValue('job_id', $job->id)
       ->addValue('mailing_id', $job->mailing_id)
       ->addValue('email_id', $emailIdMail)
@@ -213,7 +221,7 @@ try {
   $actions = civicrm_api3('Job', 'getactions', [])['values'];
   $check(in_array('process_sendgrid_events', $actions, TRUE), 'API Job.process_sendgrid_events exists');
   // Process only the events of this test, not the real pending ones.
-  $processor = new \Civi\SendgridEvents\Processor();
+  $processor = new Processor();
   $ids = CRM_Core_DAO::executeQuery("SELECT id FROM civicrm_sendgrid_event WHERE sg_event_id LIKE %1 ORDER BY id", [1 => ["e2e-$stamp-%", 'String']])->fetchAll();
   foreach ($ids as $row) {
     $processor->processOne((int) $row['id']);
@@ -265,7 +273,7 @@ finally {
     CRM_Core_DAO::executeQuery('DELETE FROM civicrm_mailing_spool WHERE id = %1', [1 => [$id, 'Integer']]);
   }
   foreach ($created['contacts'] as $id) {
-    \Civi\Api4\Contact::delete(FALSE)->addWhere('id', '=', $id)->setUseTrash(FALSE)->execute();
+    Contact::delete(FALSE)->addWhere('id', '=', $id)->setUseTrash(FALSE)->execute();
   }
   echo '  removed ' . count($created['contacts']) . ' contacts, ' . count($created['queue']) . ' queue rows, ' . count($created['spool']) . " spooled emails\n";
   echo $failures ? "RESULT: $failures FAILURE(S)\n" : "RESULT: ALL PASSED\n";
