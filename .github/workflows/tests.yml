@@ -7,6 +7,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  # Called by the release workflow before it publishes anything.
+  workflow_call:
 
 permissions:
   contents: read
