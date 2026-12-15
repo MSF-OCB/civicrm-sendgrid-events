@@ -1,0 +1,22 @@
+# Authors of SendGrid Events for CiviCRM
+
+Copyright (C) 2026 Médecins Sans Frontières - Operational Centre Brussels
+(MSF-OCB) and contributors.
+
+## Maintainer
+
+- Médecins Sans Frontières - Operational Centre Brussels (MSF-OCB)
+  <ocb-it@brussels.msf.org>
+
+## Authors
+
+- Sebastien Batteur (MSF-OCB)
+
+## Credits
+
+- The CiviCRM project (https://civicrm.org), whose CiviMail bounce handling
+  this extension builds on.
+- AirMail (com.aghstrategies.airmail) by AGH Strategies, which first showed
+  how to connect CiviCRM to the SendGrid Event Webhook.
+
+Contributors are added here when their first contribution is merged.
