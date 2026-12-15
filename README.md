@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml/badge.svg)](https://github.com/MSF-OCB/civicrm-sendgrid-events/actions/workflows/tests.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE.txt)
+[![Security policy](https://img.shields.io/badge/security-policy-red.svg)](SECURITY.md)
+
+> **Found a security issue?** Please do not open a public issue: report it
+> privately as explained in the [security policy](SECURITY.md).
 
 Records in CiviCRM what happens to the emails it sends through SendGrid:
 bounces, drops, spam reports and unsubscribes. Works for CiviMail mailings
@@ -150,6 +154,8 @@ Administer settings*, but not created. An event that fails is tried 3 times
 in all; after that it is reported on the System Status page.
 
 ## Security
+
+To report a vulnerability, see the [security policy](SECURITY.md).
 
 - **Webhook authentication**: SendGrid's ECDSA signature over the timestamp
   and the raw body, and/or a token compared in constant time. Every failure
