@@ -1,12 +1,19 @@
 name: Tests
 
+# Unit tests on every push (any branch) and on every pull request, so that
+# each change is tested before review. The results are required to merge
+# into main (repository ruleset).
 on:
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit:
