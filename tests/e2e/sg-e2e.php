@@ -223,6 +223,25 @@ try {
   // Process only the events of this test, not the real pending ones.
   $processor = new Processor();
   $ids = CRM_Core_DAO::executeQuery("SELECT id FROM civicrm_sendgrid_event WHERE sg_event_id LIKE %1 ORDER BY id", [1 => ["e2e-$stamp-%", 'String']])->fetchAll();
+  // A stop just before the status of an event is saved: its changes must be
+  // rolled back with it, and the next run must apply them only once.
+  if ($ids && $queueId) {
+    $failing = new class() extends Processor {
+
+      public bool $fail = TRUE;
+
+      protected function saveStatus(int $id, string $status, string $message, int|string|null $contactId = NULL): void {
+        if ($this->fail) {
+          $this->fail = FALSE;
+          throw new \RuntimeException('Simulated stop before the status is saved.');
+        }
+        parent::saveStatus($id, $status, $message, $contactId);
+      }
+
+    };
+    $bounces = fn() => (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_mailing_event_bounce WHERE event_queue_id = %1', [1 => [$queueId, 'Integer']]);
+    $check($failing->processOne((int) $ids[0]['id']) === 'error' && $bounces() === 0, 'stop before the status is saved: the bounce is rolled back too');
+  }
   foreach ($ids as $row) {
     $processor->processOne((int) $row['id']);
   }
@@ -246,6 +265,7 @@ try {
   if ($queueId) {
     $bounce = CRM_Core_DAO::executeQuery('SELECT b.bounce_reason, t.name FROM civicrm_mailing_event_bounce b JOIN civicrm_mailing_bounce_type t ON t.id = b.bounce_type_id WHERE b.event_queue_id = %1', [1 => [$queueId, 'Integer']]);
     $check($bounce->fetch() && $bounce->name === 'Invalid', 'CiviMail bounce recorded with type Invalid');
+    $check($bounce->N === 1, 'CiviMail bounce recorded once, after the retry');
     $hold = (int) CRM_Core_DAO::singleValueQuery('SELECT on_hold FROM civicrm_email WHERE id = %1', [1 => [$emailIdMail, 'Integer']]);
     $check($hold === 1, 'CiviMail address on hold (Invalid threshold is 1)');
   }

@@ -86,6 +86,7 @@ class Processor {
     $event = json_decode((string) $row->payload, TRUE);
     $event = is_array($event) ? $event : [];
     $contactId = NULL;
+    $saved = FALSE;
 
     try {
       // Check again: the row may have been changed since it was received.
@@ -93,24 +94,39 @@ class Processor {
         [$status, $message] = [Meta::STATUS_IGNORED, 'Invalid signature: the event was not received from SendGrid as stored.'];
       }
       else {
-        // One transaction per event: a retry after an error does not record
-        // the same bounce or unsubscribe twice.
+        // One transaction for the changes and the new status of the event:
+        // either both are saved or neither is. Otherwise a stop between the
+        // two would leave an applied event pending, and the next run would
+        // record the same bounce or unsubscribe again.
         $result = NULL;
-        \CRM_Core_Transaction::create(TRUE)->run(function () use ($event, &$result) {
+        \CRM_Core_Transaction::create(TRUE)->run(function () use ($id, $event, &$result) {
           $classification = Classifier::classify($event);
           $result = ($event[Tagger::ARG_TYPE] ?? '') === Tagger::TYPE_CIVIMAIL
             ? $this->applyCiviMail($event, $classification)
             : $this->applyTransactional($event, $classification);
+          $this->saveStatus($id, ...$result);
         });
         [$status, $message, $contactId] = $result;
+        $saved = TRUE;
       }
     }
     catch (\Throwable $e) {
+      // The transaction was rolled back: nothing of this event was applied.
       $status = Meta::STATUS_ERROR;
-      $message = mb_substr(get_class($e) . ': ' . $e->getMessage(), 0, 255);
+      $message = get_class($e) . ': ' . $e->getMessage();
       \Civi::log('sendgrid_events')->error('SendGrid event {id} could not be processed: {message}', ['id' => $id, 'message' => $e->getMessage(), 'exception' => $e]);
     }
 
+    if (!$saved) {
+      $this->saveStatus($id, $status, $message, $contactId);
+    }
+    return $status;
+  }
+
+  /**
+   * Record the outcome of an event and count the attempt.
+   */
+  protected function saveStatus(int $id, string $status, string $message, int|string|null $contactId = NULL): void {
     \CRM_Core_DAO::executeQuery('UPDATE civicrm_sendgrid_event
       SET status = %1, action_taken = %2, attempts = attempts + 1, processed_date = NOW(),
           contact_id = COALESCE(NULLIF(%3, 0), contact_id)
@@ -120,7 +136,6 @@ class Processor {
         3 => [(int) $contactId, 'Integer'],
         4 => [$id, 'Integer'],
       ]);
-    return $status;
   }
 
   /**
