@@ -92,8 +92,10 @@ Opens and clicks are not taken from SendGrid: CiviCRM tracks them itself.
 
 ## Installation
 
-1. Put the extension in CiviCRM's extensions folder, under the name
-   `sendgrid_events`, and enable it (Administer > System Settings > Extensions,
+1. Download `sendgrid_events-<version>.zip` from the
+   [releases](https://github.com/MSF-OCB/civicrm-sendgrid-events/releases),
+   unzip it in CiviCRM's extensions folder (it contains the folder
+   `sendgrid_events`), and enable it (Administer > System Settings > Extensions,
    or `cv en sendgrid_events`).
 2. Open **Administer > System Settings > SendGrid Events Settings**
    (`civicrm/admin/setting/sendgrid_events`) and check the **Application ID**.

@@ -53,3 +53,20 @@ By contributing, you agree that your contribution is licensed under the
 
 `Tagger`, `WebhookVerifier` and `Classifier` have no CiviCRM dependency on
 purpose, so that they can be unit tested on their own.
+
+## Releases
+
+Maintainers publish a release by hand:
+
+1. In a pull request, set the new version in `info.xml` (`<version>`,
+   `<releaseDate>`, and `<develStage>`: alpha, beta or stable), and rename
+   the CHANGELOG.md section to `## <version> (YYYY-MM-DD)`. Merge it.
+2. On GitHub: **Actions > Release > Run workflow**, on `main`.
+
+The workflow runs the unit tests, refuses a version that is already tagged
+or whose CHANGELOG section is missing or still "unreleased", then creates
+the tag `v<version>`, the GitHub release (a pre-release for versions such as
+`1.2.0-beta1`), with the CHANGELOG section as notes, and attaches
+`sendgrid_events-<version>.zip` (the folder to put in CiviCRM's extensions
+folder) and its SHA-256 checksum. Tests and development files are left out
+of the zip (`export-ignore` in `.gitattributes`).
