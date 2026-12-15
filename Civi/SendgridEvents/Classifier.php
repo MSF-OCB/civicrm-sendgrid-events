@@ -1,4 +1,5 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
 /**
@@ -24,9 +25,11 @@ class Classifier {
   public const ACTION_BOUNCE = 'bounce';
 
   /**
+   * The address is on a SendGrid suppression list: put it on hold (opt out).
+   *
    * SendGrid will not send to this address any more because it is on the
-   * account's unsubscribe or spam report suppression list (shared by every
-   * application of the account): put the address on hold (opt out).
+   * account's unsubscribe or spam report suppression list, shared by every
+   * application of the account.
    */
   public const ACTION_SUPPRESSED = 'suppressed';
 
@@ -36,8 +39,10 @@ class Classifier {
   public const ACTION_NONE = 'none';
 
   /**
-   * Events worth storing. Delivery, open and click events are not: CiviCRM
-   * tracks opens and clicks itself, and storing every delivery would only
+   * Events worth storing.
+   *
+   * Delivery, open and click events are not: CiviCRM tracks opens and clicks
+   * itself, and storing every delivery would only
    * fill the table. (A SendGrid "blocked" is a bounce with type=blocked.)
    */
   public const STORED_EVENTS = ['bounce', 'dropped', 'spamreport', 'unsubscribe', 'group_unsubscribe'];
@@ -93,8 +98,7 @@ class Classifier {
   }
 
   /**
-   * Blocks and refusals that come from the reputation, volume or content of
-   * the sender.
+   * Blocks and refusals caused by the sender's reputation, volume or content.
    */
   public static function isSenderSide(array $event): bool {
     $classification = strtolower(trim((string) ($event['bounce_classification'] ?? '')));
@@ -106,6 +110,8 @@ class Classifier {
   }
 
   /**
+   * What a SendGrid drop means for CiviCRM.
+   *
    * SendGrid drops an email without trying to deliver it, mostly because the
    * address is on one of the account's suppression lists. These lists are
    * shared by every application of the account.

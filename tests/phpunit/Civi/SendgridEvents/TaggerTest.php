@@ -1,4 +1,5 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
 use PHPUnit\Framework\TestCase;

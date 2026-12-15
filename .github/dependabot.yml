@@ -1,0 +1,18 @@
+# Keeps the pinned GitHub Actions and the development tools up to date, with
+# pull requests (tested by CI like any other change).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tools:
+        patterns: ['*']

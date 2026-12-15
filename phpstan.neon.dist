@@ -1,0 +1,29 @@
+# Static analysis. CiviCRM itself is not a dependency of this extension: set
+# CIVICRM_CORE to a checkout of civicrm-core so that PHPStan knows its classes
+# (the CI clones it; see .github/workflows/tests.yml).
+parameters:
+  level: 5
+  phpVersion:
+    min: 80100
+    max: 80499
+  paths:
+    - api
+    - Civi
+    - CRM
+    - managed
+    - schema
+    - settings
+    - sendgrid_events.php
+    - tests/phpunit
+  excludePaths:
+    - tests/e2e
+    - tests/phpstan
+  scanFiles:
+    - sendgrid_events.civix.php
+    - tests/phpstan/stubs.php
+    - %env.CIVICRM_CORE%/Civi.php
+  scanDirectories:
+    - %env.CIVICRM_CORE%/CRM
+    - %env.CIVICRM_CORE%/Civi
+    - %env.CIVICRM_CORE%/api
+  treatPhpDocTypesAsCertain: false

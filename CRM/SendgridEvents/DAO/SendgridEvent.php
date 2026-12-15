@@ -29,8 +29,10 @@ class CRM_SendgridEvents_DAO_SendgridEvent extends CRM_SendgridEvents_DAO_Base {
 
   /**
    * Required by older versions of CiviCRM (<5.74).
+   *
    * @var string
    */
+  // phpcs:ignore Drupal.NamingConventions.ValidVariableName.LowerCamelName
   public static $_tableName = 'civicrm_sendgrid_event';
 
 }

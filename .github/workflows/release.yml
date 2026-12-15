@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Unit tests, coding standard, static analysis and security checks.
   tests:
     uses: ./.github/workflows/tests.yml
 
@@ -35,7 +36,9 @@ jobs:
           echo "::error::Run the release from the main branch, not ${GITHUB_REF}."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Read and check the version
         id: version
@@ -71,9 +74,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build the zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -eu
-          ZIP="sendgrid_events-${{ steps.version.outputs.version }}.zip"
+          ZIP="sendgrid_events-$VERSION.zip"
           # Files marked export-ignore in .gitattributes (tests, CI, dev tools)
           # are left out. The folder inside the zip is the extension key.
           git archive --format=zip --prefix=sendgrid_events/ -o "$ZIP" "$GITHUB_SHA"

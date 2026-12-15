@@ -22,12 +22,19 @@ Security problems: see [SECURITY.md](SECURITY.md), not the issue tracker.
 2. Keep the extension generic: nothing specific to one organisation or site.
 3. Follow the [CiviCRM coding standards](https://docs.civicrm.org/dev/en/latest/standards/php/)
    (Drupal style: two-space indent, `TRUE`/`FALSE`/`NULL` in capitals).
-4. Add or update unit tests, and make sure they pass:
+4. Add or update unit tests, and make sure the checks pass:
 
    ```sh
    composer install
-   vendor/bin/phpunit
+   composer test      # unit tests
+   composer cs        # coding standard (composer cs-fix fixes most of it)
+   CIVICRM_CORE=/path/to/civicrm-core composer stan   # static analysis
    ```
+
+   The CI runs these on every push and pull request, plus security checks:
+   known vulnerabilities in dependencies (`composer audit`), secrets in the
+   code and its history (gitleaks), PHP security rules (Semgrep) and the
+   GitHub Actions workflows (zizmor). All must pass to merge into `main`.
 
 5. If you change behaviour, update the README and CHANGELOG.md.
 6. Run the end-to-end test (`tests/e2e/sg-e2e.sh`) on a **test** CiviCRM site

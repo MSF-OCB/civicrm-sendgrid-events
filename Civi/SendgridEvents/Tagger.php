@@ -1,4 +1,5 @@
 <?php
+
 namespace Civi\SendgridEvents;
 
 /**
@@ -29,6 +30,8 @@ class Tagger {
   public const ARG_SIG = 'civi_sig';
 
   /**
+   * Maximum length of the X-SMTPAPI header value.
+   *
    * SMTP lines are limited to 998 characters and PEAR Mail_mime hard-wraps
    * longer headers, which would break the JSON. Stay well under.
    */
@@ -60,7 +63,7 @@ class Tagger {
     $this->appId = $appId;
     $this->secret = $secret;
     $this->verpSeparator = $verpSeparator === '' ? '.' : $verpSeparator;
-    $categories = array_values(array_unique(array_filter(array_map('trim', $categories), 'strlen')));
+    $categories = array_values(array_unique(array_filter(array_map('trim', $categories), fn(string $c): bool => $c !== '')));
     $this->categories = array_slice($categories, 0, self::MAX_CATEGORIES);
     $this->disableTracking = $disableTracking;
     $this->tagTransactional = $tagTransactional;
@@ -223,8 +226,9 @@ class Tagger {
   }
 
   /**
-   * Build the X-SMTPAPI header value, merging any value already set by
-   * another extension.
+   * Build the X-SMTPAPI header value.
+   *
+   * Merges any value already set by another extension.
    *
    * @return string|null
    *   NULL when the header would be too long to be sent safely.

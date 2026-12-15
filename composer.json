@@ -10,9 +10,33 @@
     "ext-openssl": "*"
   },
   "require-dev": {
-    "phpunit/phpunit": "^10.5 || ^11.0"
+    "drupal/coder": "^8.3",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5 || ^11.0",
+    "psr/log": "^1.1 || ^2.0 || ^3.0"
   },
   "config": {
-    "sort-packages": true
+    "sort-packages": true,
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "cs": "phpcs",
+    "cs-fix": "phpcbf",
+    "stan": "phpstan analyse --memory-limit=2G",
+    "check": [
+      "@cs",
+      "@stan",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Unit tests",
+    "cs": "Coding standard (Drupal, with CiviCRM exceptions)",
+    "cs-fix": "Fix what the coding standard can fix",
+    "stan": "Static analysis; set CIVICRM_CORE to a civicrm-core checkout",
+    "check": "Coding standard, static analysis and unit tests"
   }
 }
